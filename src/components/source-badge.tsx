@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import type { LeadSource } from "@/lib/mock-data";
+import type { LeadSource } from "@/lib/types";
 
 const sourceConfig: Record<LeadSource, { label: string; bg: string; text: string; dot: string }> = {
   IndiaMart:  { label: "IndiaMart",  bg: "bg-orange-50",  text: "text-orange-700", dot: "bg-orange-400" },
@@ -7,6 +7,9 @@ const sourceConfig: Record<LeadSource, { label: string; bg: string; text: string
   WhatsApp:   { label: "WhatsApp",   bg: "bg-green-50",   text: "text-green-700",  dot: "bg-green-500"  },
   Website:    { label: "Website",    bg: "bg-blue-50",    text: "text-blue-700",   dot: "bg-blue-400"   },
   "Walk-in":  { label: "Walk-in",    bg: "bg-slate-100",  text: "text-slate-700",  dot: "bg-slate-400"  },
+  "Busy ERP":           { label: "Busy ERP",    bg: "bg-cyan-50",    text: "text-cyan-700",    dot: "bg-cyan-500"    },
+  "Google Ads":         { label: "Google Ads",  bg: "bg-violet-50",  text: "text-violet-700",  dot: "bg-violet-500"  },
+  "Facebook/Instagram": { label: "FB/Instagram", bg: "bg-pink-50",    text: "text-pink-700",    dot: "bg-pink-500"    },
 };
 
 interface SourceBadgeProps {

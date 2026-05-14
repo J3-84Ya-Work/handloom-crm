@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import type { AIScore } from "@/lib/mock-data";
+import type { AIScore } from "@/lib/types";
 import { Flame, Thermometer, Snowflake } from "lucide-react";
 
 const scoreConfig: Record<AIScore, {

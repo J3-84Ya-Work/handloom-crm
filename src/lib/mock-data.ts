@@ -1,8 +1,8 @@
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-export type CustomerSegment = "New" | "Warm" | "Repeat" | "High Value" | "Dormant";
-export type LeadSource = "IndiaMart" | "TradeIndia" | "WhatsApp" | "Website" | "Walk-in";
-export type LeadStage = "New" | "Contacted" | "Interested" | "Negotiating" | "Won" | "Lost";
+export type CustomerSegment = "New" | "Frequent" | "Seasonal" | "High Value" | "Lost";
+export type LeadSource = "IndiaMart" | "TradeIndia" | "WhatsApp" | "Website" | "Walk-in" | "Busy ERP" | "Google Ads" | "Facebook/Instagram";
+export type LeadStage = "Inquiry" | "Need Analysis" | "Demo/Sample" | "Negotiation" | "Closing" | "Lost";
 export type AIScore = "Hot" | "Warm" | "Cold";
 export type CallStatus = "Answered" | "Missed";
 
@@ -42,6 +42,17 @@ export interface OrderItem {
   total: number;
 }
 
+export interface Enquiry {
+  id: string;
+  source: LeadSource;
+  product: string;
+  category?: string;
+  qty?: number;
+  value?: number;
+  date: string;
+  notes?: string;
+}
+
 export interface Lead {
   id: string;
   customerId?: string;
@@ -49,10 +60,13 @@ export interface Lead {
   phone: string;
   email?: string;
   city: string;
-  productInterest: string;
-  source: LeadSource;
+  productInterest: string;     // primary / most recent product interest
+  source: LeadSource;          // primary source (kept for backward compat)
+  sources: LeadSource[];       // all platforms this lead came from
+  enquiries: Enquiry[];        // every enquiry across all platforms
+  tags: string[];              // custom labels e.g. "bulk", "hotel", "urgent"
   stage: LeadStage;
-  value: number;
+  value: number;               // total estimated value across all enquiries
   daysOld: number;
   aiScore: AIScore;
   assignee: string;
@@ -160,7 +174,7 @@ export const customers: Customer[] = [
     email: "priya.mehta@yahoo.com",
     city: "Ahmedabad",
     state: "Gujarat",
-    segment: "Repeat",
+    segment: "Frequent",
     source: "TradeIndia",
     lastContact: "2026-05-03",
     totalOrders: 9,
@@ -174,7 +188,7 @@ export const customers: Customer[] = [
     email: "sureshcjain@hotmail.com",
     city: "Jaipur",
     state: "Rajasthan",
-    segment: "Warm",
+    segment: "Seasonal",
     source: "WhatsApp",
     lastContact: "2026-04-28",
     totalOrders: 3,
@@ -189,7 +203,7 @@ export const customers: Customer[] = [
     email: "anita.sharma@gmail.com",
     city: "Ludhiana",
     state: "Punjab",
-    segment: "Repeat",
+    segment: "Frequent",
     source: "Website",
     lastContact: "2026-05-01",
     totalOrders: 7,
@@ -232,7 +246,7 @@ export const customers: Customer[] = [
     email: "harpreet.bhatia@gmail.com",
     city: "Chandigarh",
     state: "Punjab",
-    segment: "Dormant",
+    segment: "Lost",
     source: "TradeIndia",
     lastContact: "2025-12-10",
     totalOrders: 4,
@@ -246,7 +260,7 @@ export const customers: Customer[] = [
     email: "sunita.patel@gmail.com",
     city: "Vadodara",
     state: "Gujarat",
-    segment: "Warm",
+    segment: "Seasonal",
     source: "WhatsApp",
     lastContact: "2026-04-25",
     totalOrders: 2,
@@ -275,7 +289,7 @@ export const customers: Customer[] = [
     email: "rekha.nair@gmail.com",
     city: "Kochi",
     state: "Kerala",
-    segment: "Repeat",
+    segment: "Frequent",
     source: "Website",
     lastContact: "2026-04-20",
     totalOrders: 6,
@@ -289,7 +303,7 @@ export const customers: Customer[] = [
     email: "deepak.verma@gmail.com",
     city: "Kanpur",
     state: "Uttar Pradesh",
-    segment: "Warm",
+    segment: "Seasonal",
     source: "TradeIndia",
     lastContact: "2026-04-30",
     totalOrders: 3,
@@ -317,7 +331,7 @@ export const customers: Customer[] = [
     email: "ramesh.saxena@gmail.com",
     city: "Agra",
     state: "Uttar Pradesh",
-    segment: "Repeat",
+    segment: "Frequent",
     source: "Walk-in",
     lastContact: "2026-05-02",
     totalOrders: 11,
@@ -332,7 +346,7 @@ export const customers: Customer[] = [
     email: "nalini.krishna@gmail.com",
     city: "Chennai",
     state: "Tamil Nadu",
-    segment: "Dormant",
+    segment: "Lost",
     source: "IndiaMart",
     lastContact: "2025-11-15",
     totalOrders: 2,
@@ -361,7 +375,7 @@ export const customers: Customer[] = [
     email: "meena.iyer@gmail.com",
     city: "Pune",
     state: "Maharashtra",
-    segment: "Warm",
+    segment: "Seasonal",
     source: "WhatsApp",
     lastContact: "2026-04-27",
     totalOrders: 4,
@@ -375,7 +389,7 @@ export const customers: Customer[] = [
     email: "vikram.rathore@gmail.com",
     city: "Jodhpur",
     state: "Rajasthan",
-    segment: "Repeat",
+    segment: "Frequent",
     source: "TradeIndia",
     lastContact: "2026-04-22",
     totalOrders: 8,
@@ -404,7 +418,7 @@ export const customers: Customer[] = [
     email: "ajay.tiwari@gmail.com",
     city: "Varanasi",
     state: "Uttar Pradesh",
-    segment: "Dormant",
+    segment: "Lost",
     source: "Walk-in",
     lastContact: "2025-10-20",
     totalOrders: 3,
@@ -418,7 +432,7 @@ export const customers: Customer[] = [
     email: "shobha.nanda@gmail.com",
     city: "Coimbatore",
     state: "Tamil Nadu",
-    segment: "Warm",
+    segment: "Seasonal",
     source: "IndiaMart",
     lastContact: "2026-05-01",
     totalOrders: 2,
@@ -537,14 +551,21 @@ export const orders: Order[] = [
 
 export const leads: Lead[] = [
   {
+    // Multi-source: found on IndiaMart + separately in Busy ERP purchase records
     id: "L001",
-    name: "Suresh Ramnath",
+    name: "Suresh Ramnath Textiles",
     phone: "9711234567",
     city: "Patna",
     productInterest: "Mink Blankets",
     source: "IndiaMart",
-    stage: "New",
-    value: 85000,
+    sources: ["IndiaMart", "Busy ERP"],
+    enquiries: [
+      { id: "E001a", source: "IndiaMart", product: "Mink Blanket Double Bed", category: "Blankets", qty: 200, value: 85000, date: "2026-05-06", notes: "Looking for premium quality, wants sample first" },
+      { id: "E001b", source: "Busy ERP",  product: "Bath Towel 500 GSM",      category: "Towels",   qty: 500, value: 90000, date: "2026-05-04", notes: "Raised purchase enquiry via Busy billing system" },
+    ],
+    tags: ["bulk", "repeat-potential"],
+    stage: "Inquiry",
+    value: 175000,
     daysOld: 0,
     aiScore: "Hot",
     assignee: "Priya Sharma",
@@ -552,12 +573,17 @@ export const leads: Lead[] = [
   },
   {
     id: "L002",
-    name: "Bhavna Parikh",
+    name: "Bhavna Parikh Stores",
     phone: "9822345678",
     city: "Rajkot",
     productInterest: "Cotton Bedsheets",
     source: "TradeIndia",
-    stage: "New",
+    sources: ["TradeIndia"],
+    enquiries: [
+      { id: "E002a", source: "TradeIndia", product: "Cotton Bedsheet Double", category: "Bedsheets", qty: 100, value: 45000, date: "2026-05-05" },
+    ],
+    tags: [],
+    stage: "Inquiry",
     value: 45000,
     daysOld: 1,
     aiScore: "Warm",
@@ -571,7 +597,12 @@ export const leads: Lead[] = [
     city: "Patna",
     productInterest: "Bath Towels Bulk",
     source: "IndiaMart",
-    stage: "New",
+    sources: ["IndiaMart"],
+    enquiries: [
+      { id: "E003a", source: "IndiaMart", product: "Bath Towel 500 GSM Bulk", category: "Towels", qty: 300, value: 60000, date: "2026-05-04", notes: "Hotel supplier, needs GST invoice" },
+    ],
+    tags: ["hotel"],
+    stage: "Inquiry",
     value: 60000,
     daysOld: 2,
     aiScore: "Hot",
@@ -580,12 +611,17 @@ export const leads: Lead[] = [
   },
   {
     id: "L004",
-    name: "Seema Agarwal",
+    name: "Seema Agarwal Fashion",
     phone: "9544567890",
     city: "Lucknow",
     productInterest: "Door Curtains",
     source: "WhatsApp",
-    stage: "Contacted",
+    sources: ["WhatsApp"],
+    enquiries: [
+      { id: "E004a", source: "WhatsApp", product: "Door Curtains 7ft Pair", category: "Curtains", qty: 50, value: 32000, date: "2026-05-03", notes: "Referred by existing customer" },
+    ],
+    tags: ["referral"],
+    stage: "Need Analysis",
     value: 32000,
     daysOld: 3,
     aiScore: "Warm",
@@ -594,14 +630,22 @@ export const leads: Lead[] = [
     createdAt: "2026-05-03",
   },
   {
+    // Multi-source: enquired on IndiaMart for blankets + WhatsApp for kambal + Busy ERP sales history
     id: "L005",
-    name: "Manoj Kumar Yadav",
+    name: "Manoj Kumar Yadav & Sons",
     phone: "9455678901",
     city: "Gorakhpur",
     productInterest: "Woolen Blankets",
     source: "IndiaMart",
-    stage: "Contacted",
-    value: 120000,
+    sources: ["IndiaMart", "WhatsApp", "Busy ERP"],
+    enquiries: [
+      { id: "E005a", source: "IndiaMart", product: "Woolen Blanket Heavy Duty", category: "Blankets", qty: 150, value: 90000, date: "2026-05-02", notes: "Winter stock for retail chain" },
+      { id: "E005b", source: "WhatsApp",  product: "Woolen Kambal Single",       category: "Blankets", qty: 100, value: 45000, date: "2026-05-01", notes: "WhatsApp follow-up with different product" },
+      { id: "E005c", source: "Busy ERP",  product: "Mink Blanket Double Bed",    category: "Blankets", qty: 80,  value: 65000, date: "2026-04-28", notes: "Old Busy ERP purchase order record" },
+    ],
+    tags: ["bulk", "winter-stock", "high-value"],
+    stage: "Need Analysis",
+    value: 200000,
     daysOld: 4,
     aiScore: "Hot",
     assignee: "Rahul Kumar",
@@ -610,12 +654,17 @@ export const leads: Lead[] = [
   },
   {
     id: "L006",
-    name: "Trupti Desai",
+    name: "Trupti Desai Enterprises",
     phone: "9366789012",
     city: "Surat",
     productInterest: "AC Blankets",
     source: "TradeIndia",
-    stage: "Contacted",
+    sources: ["TradeIndia"],
+    enquiries: [
+      { id: "E006a", source: "TradeIndia", product: "AC Kambal Single", category: "Blankets", qty: 200, value: 55000, date: "2026-05-01" },
+    ],
+    tags: [],
+    stage: "Need Analysis",
     value: 55000,
     daysOld: 5,
     aiScore: "Cold",
@@ -624,14 +673,21 @@ export const leads: Lead[] = [
     createdAt: "2026-05-01",
   },
   {
+    // Multi-source: Website inquiry + Busy ERP previous order found
     id: "L007",
-    name: "Nitin Goyal",
+    name: "Nitin Goyal Home Decor",
     phone: "9277890123",
     city: "Faridabad",
     productInterest: "King Size Bedsheets",
     source: "Website",
-    stage: "Interested",
-    value: 75000,
+    sources: ["Website", "Busy ERP"],
+    enquiries: [
+      { id: "E007a", source: "Website",   product: "King Size Bedsheet Set",     category: "Bedsheets", qty: 80, value: 56000, date: "2026-04-30", notes: "Filled contact form on website" },
+      { id: "E007b", source: "Busy ERP",  product: "Double Bed Bedsheet Cotton", category: "Bedsheets", qty: 60, value: 42000, date: "2026-04-25", notes: "Previous purchase in Busy ERP records" },
+    ],
+    tags: ["bedsheets-specialist"],
+    stage: "Demo/Sample",
+    value: 98000,
     daysOld: 6,
     aiScore: "Hot",
     assignee: "Priya Sharma",
@@ -640,12 +696,17 @@ export const leads: Lead[] = [
   },
   {
     id: "L008",
-    name: "Usha Devi",
+    name: "Usha Devi Textiles",
     phone: "9188901234",
     city: "Indore",
     productInterest: "Bedsheet Sets",
     source: "IndiaMart",
-    stage: "Interested",
+    sources: ["IndiaMart"],
+    enquiries: [
+      { id: "E008a", source: "IndiaMart", product: "Bedsheet Set Double Bed", category: "Bedsheets", qty: 60, value: 48000, date: "2026-04-29" },
+    ],
+    tags: [],
+    stage: "Demo/Sample",
     value: 48000,
     daysOld: 7,
     aiScore: "Warm",
@@ -654,13 +715,21 @@ export const leads: Lead[] = [
     createdAt: "2026-04-29",
   },
   {
+    // Multi-source: Hotel chain — IndiaMart + Busy ERP + WhatsApp — different towel products
     id: "L009",
-    name: "Pankaj Bhatnagar",
+    name: "Pankaj Bhatnagar Hotels",
     phone: "9099012345",
     city: "Ghaziabad",
     productInterest: "Towel Sets Hotel",
     source: "IndiaMart",
-    stage: "Interested",
+    sources: ["IndiaMart", "Busy ERP", "WhatsApp"],
+    enquiries: [
+      { id: "E009a", source: "IndiaMart", product: "Hotel Bath Towel 500 GSM",  category: "Towels", qty: 500, value: 90000, date: "2026-04-27", notes: "Luxury hotel chain bulk requirement" },
+      { id: "E009b", source: "Busy ERP",  product: "Face Towel Pack of 12",     category: "Towels", qty: 200, value: 76000, date: "2026-04-25", notes: "Busy ERP import from previous vendor" },
+      { id: "E009c", source: "WhatsApp",  product: "Hand Towel Embroidered Set", category: "Towels", qty: 300, value: 54000, date: "2026-04-22", notes: "Followed up on WhatsApp separately" },
+    ],
+    tags: ["hotel", "bulk", "high-value", "urgent"],
+    stage: "Demo/Sample",
     value: 220000,
     daysOld: 9,
     aiScore: "Hot",
@@ -670,12 +739,17 @@ export const leads: Lead[] = [
   },
   {
     id: "L010",
-    name: "Jyoti Kumari",
+    name: "Jyoti Kumari Traders",
     phone: "9810123456",
     city: "Ranchi",
     productInterest: "Mink Blankets",
     source: "WhatsApp",
-    stage: "Negotiating",
+    sources: ["WhatsApp"],
+    enquiries: [
+      { id: "E010a", source: "WhatsApp", product: "Mink Blanket Double Bed", category: "Blankets", qty: 100, value: 95000, date: "2026-04-25", notes: "Festival season stock requirement" },
+    ],
+    tags: ["festival-season"],
+    stage: "Negotiation",
     value: 95000,
     daysOld: 11,
     aiScore: "Hot",
@@ -684,13 +758,20 @@ export const leads: Lead[] = [
     createdAt: "2026-04-25",
   },
   {
+    // Multi-source: IndiaMart + TradeIndia — same company, different products on each platform
     id: "L011",
-    name: "Ravi Shankar Gupta",
+    name: "Ravi Shankar Gupta Wholesale",
     phone: "9721234567",
     city: "Nagpur",
     productInterest: "Winter Blankets Bulk",
     source: "IndiaMart",
-    stage: "Negotiating",
+    sources: ["IndiaMart", "TradeIndia"],
+    enquiries: [
+      { id: "E011a", source: "IndiaMart",  product: "Woolen Blanket Heavy Bulk",  category: "Blankets", qty: 300, value: 210000, date: "2026-04-22", notes: "Pan-India wholesale distributor" },
+      { id: "E011b", source: "TradeIndia", product: "Mink Blanket Assorted Sizes", category: "Blankets", qty: 200, value: 130000, date: "2026-04-18", notes: "Came via TradeIndia listing for mink blankets" },
+    ],
+    tags: ["wholesale", "distributor", "high-value"],
+    stage: "Negotiation",
     value: 340000,
     daysOld: 14,
     aiScore: "Hot",
@@ -700,12 +781,17 @@ export const leads: Lead[] = [
   },
   {
     id: "L012",
-    name: "Champa Devi",
+    name: "Champa Devi Retail",
     phone: "9632345678",
     city: "Agra",
     productInterest: "Cotton Towels",
     source: "Walk-in",
-    stage: "Negotiating",
+    sources: ["Walk-in"],
+    enquiries: [
+      { id: "E012a", source: "Walk-in", product: "Cotton Towel Set of 6", category: "Towels", qty: 40, value: 28000, date: "2026-04-28", notes: "Walked into office directly" },
+    ],
+    tags: ["local"],
+    stage: "Negotiation",
     value: 28000,
     daysOld: 8,
     aiScore: "Warm",
@@ -715,12 +801,17 @@ export const leads: Lead[] = [
   },
   {
     id: "L013",
-    name: "Karunesh Malviya",
+    name: "Karunesh Malviya Furnishings",
     phone: "9543456789",
     city: "Bhopal",
     productInterest: "Curtains Bulk",
     source: "TradeIndia",
-    stage: "Won",
+    sources: ["TradeIndia"],
+    enquiries: [
+      { id: "E013a", source: "TradeIndia", product: "Door Curtain 7ft Bulk", category: "Curtains", qty: 200, value: 165000, date: "2026-04-16", notes: "Interior decorator — confirmed order" },
+    ],
+    tags: ["interior-decorator"],
+    stage: "Closing",
     value: 165000,
     daysOld: 20,
     aiScore: "Hot",
@@ -730,12 +821,17 @@ export const leads: Lead[] = [
   },
   {
     id: "L014",
-    name: "Asha Bajpai",
+    name: "Asha Bajpai Collections",
     phone: "9454567890",
     city: "Allahabad",
     productInterest: "Bedsheets Cotton",
     source: "IndiaMart",
-    stage: "Won",
+    sources: ["IndiaMart"],
+    enquiries: [
+      { id: "E014a", source: "IndiaMart", product: "Cotton Bedsheet Double Bed", category: "Bedsheets", qty: 90, value: 82000, date: "2026-04-18" },
+    ],
+    tags: [],
+    stage: "Closing",
     value: 82000,
     daysOld: 18,
     aiScore: "Hot",
@@ -745,11 +841,16 @@ export const leads: Lead[] = [
   },
   {
     id: "L015",
-    name: "Shyam Sunder Lal",
+    name: "Shyam Sunder Lal Trading",
     phone: "9365678901",
     city: "Mathura",
     productInterest: "Woolen Kambal",
     source: "Walk-in",
+    sources: ["Walk-in"],
+    enquiries: [
+      { id: "E015a", source: "Walk-in", product: "Woolen Kambal Single", category: "Blankets", qty: 50, value: 45000, date: "2026-04-14" },
+    ],
+    tags: [],
     stage: "Lost",
     value: 45000,
     daysOld: 22,
@@ -760,11 +861,16 @@ export const leads: Lead[] = [
   },
   {
     id: "L016",
-    name: "Dipika Chaturvedi",
+    name: "Dipika Chaturvedi Home",
     phone: "9276789012",
     city: "Gwalior",
     productInterest: "AC Blankets",
     source: "Website",
+    sources: ["Website"],
+    enquiries: [
+      { id: "E016a", source: "Website", product: "AC Kambal Double Bed", category: "Blankets", qty: 60, value: 38000, date: "2026-04-11" },
+    ],
+    tags: [],
     stage: "Lost",
     value: 38000,
     daysOld: 25,
@@ -1172,7 +1278,7 @@ export const topCustomers = [...customers]
 // ─── Urgent Follow-ups ────────────────────────────────────────────────────────
 
 export const urgentFollowUps = leads.filter((l) => {
-  if (l.stage === "Won" || l.stage === "Lost") return false;
+  if (l.stage === "Closing" || l.stage === "Lost") return false;
   if (!l.lastFollowUp) return l.daysOld > 1;
   const lastFollowUpDate = new Date(l.lastFollowUp);
   const now = new Date("2026-05-06");

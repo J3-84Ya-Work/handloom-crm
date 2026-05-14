@@ -14,6 +14,7 @@ import {
   Layers2,
   Database,
   Package,
+  BookOpen,
 } from "lucide-react";
 import {
   Sidebar,
@@ -46,6 +47,7 @@ const navItems: NavItem[] = [
   { title: "WhatsApp",     href: "/conversations",icon: MessageCircle, badge: 12 },
   { title: "Calls",        href: "/calls",        icon: Phone },
   { title: "Team",         href: "/team",         icon: UsersRound },
+  { title: "Docs",         href: "/docs",         icon: BookOpen },
 ];
 
 const bottomItems: NavItem[] = [
