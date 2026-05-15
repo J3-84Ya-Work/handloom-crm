@@ -69,7 +69,7 @@ export function AppSidebar() {
             <span className="text-sm font-bold text-[#0F1117] tracking-tight">
               Handloom CRM
             </span>
-            <span className="text-[11px] text-[#8B8FA8]">Jai Hind Textiles</span>
+            <span className="text-[11px] text-[#8B8FA8]">Anand International</span>
           </div>
         </div>
       </SidebarHeader>

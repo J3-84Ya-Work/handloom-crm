@@ -81,6 +81,7 @@ export interface ApiCallItem {
   aINextAction: string | null;
   aIProductInterest: string | null;
   aISentiment: string | null;
+  recordingUrl: string | null;
   calledAt: string;
   customerName?: string | null;
   companyName?: string | null;
@@ -174,7 +175,10 @@ export interface CustomerDetail {
 }
 
 export function isAnswered(callStatus: string | null): boolean {
+  // Real APIMIS values: "Connected" = answered, "MISSED" = not answered
   const s = (callStatus ?? "").toUpperCase();
+  if (s === "CONNECTED" || s === "ANSWERED") return true;
+  if (s === "MISSED" || s === "REJECTED" || s === "BUSY" || s === "NO ANSWER" || s === "NOT ANSWERED" || s === "") return false;
   return s.includes("ANSWER") && !s.includes("NO ANSWER") && !s.includes("NOT ANSWER");
 }
 
@@ -252,9 +256,34 @@ export function setCustomerFollowUp(id: string, followUpDate: string | null, not
   });
 }
 
+export interface CallStats {
+  totalCalls: number;
+  totalClients: number;
+  incoming: number;
+  outgoing: number;
+  connected: number;
+  missed: number;
+  rejected: number;
+  avgDurationSeconds: number;
+}
+
+export interface CallAnalytics {
+  allTime: CallStats;
+  today: CallStats;
+  daily: Array<{ date: string; total: number; incoming: number; outgoing: number; connected: number; missed: number }>;
+  hourly: Array<{ hour: number; calls: number; connected: number; missed: number; rejected: number; totalDurationSeconds: number }>;
+  topAgents: Array<{ name: string; callCount: number }>;
+}
+
+export function getCallAnalytics(): Promise<CallAnalytics> {
+  return apiFetch(`${API_BASE}/api/calls/analytics`);
+}
+
 export interface SyncStatus {
   tradeindia: { lastSyncAt: string | null; enquiryCount: number };
   apimis:     { lastSyncAt: string | null; callCount: number };
+  indiamart:  { lastSyncAt: string | null; enquiryCount: number };
+  quicksell:  { lastSyncAt: string | null; productCount: number };
   totalLeads: number;
   totalCustomers: number;
 }

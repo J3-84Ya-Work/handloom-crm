@@ -32,9 +32,9 @@ const SOURCE_DEFS: SourceDef[] = [
   { id: "tradeindia", name: "TradeIndia",         description: "Enquiries from TradeIndia",   Icon: Globe,         iconColor: "text-teal-600",    iconBg: "bg-teal-50" },
   { id: "apimis",    name: "Call Recording & AI", description: "Transcribed call logs",        Icon: Phone,         iconColor: "text-sky-600",     iconBg: "bg-sky-50" },
   { id: "busy-erp",  name: "Busy ERP",            description: "Sales, purchases & payments",  Icon: Building2,     iconColor: "text-indigo-600",  iconBg: "bg-indigo-50",  comingSoon: true },
-  { id: "indiamart", name: "IndiaMart",           description: "Buyer enquiries & messages",   Icon: Globe,         iconColor: "text-orange-500",  iconBg: "bg-orange-50",  comingSoon: true },
+  { id: "indiamart", name: "IndiaMart",           description: "Buyer enquiries & messages",   Icon: Globe,         iconColor: "text-orange-500",  iconBg: "bg-orange-50" },
   { id: "whatsapp",  name: "WhatsApp Business",   description: "Two-way chat conversations",   Icon: MessageCircle, iconColor: "text-emerald-600", iconBg: "bg-emerald-50", comingSoon: true },
-  { id: "quicksell", name: "QuickSell B2B",       description: "B2B website order sync",       Icon: ShoppingBag,   iconColor: "text-[#8B8FA8]",   iconBg: "bg-[#F5F6FA]",  comingSoon: false },
+  { id: "quicksell", name: "QuickSell B2B",       description: "Digital catalog & products",   Icon: ShoppingBag,   iconColor: "text-violet-600",  iconBg: "bg-violet-50",  comingSoon: false },
 ];
 
 interface UnifiedRecord {
@@ -119,6 +119,7 @@ const statusStyles: Record<string, string> = {
 
 const sourceChipStyles: Record<string, string> = {
   TradeIndia: "bg-teal-50 text-teal-600 border-teal-200",
+  IndiaMart:  "bg-orange-50 text-orange-600 border-orange-200",
   Calls:      "bg-sky-50 text-sky-600 border-sky-200",
 };
 
@@ -129,9 +130,10 @@ const syncBadge: Record<ConnStatus, { pill: string; dot: string; label: string }
 };
 
 const SOURCE_TABS = [
-  { id: "all",       label: "All" },
-  { id: "tradeindia",label: "TradeIndia" },
-  { id: "apimis",   label: "Calls" },
+  { id: "all",        label: "All" },
+  { id: "tradeindia", label: "TradeIndia" },
+  { id: "indiamart",  label: "IndiaMart" },
+  { id: "apimis",    label: "Calls" },
 ];
 const TYPE_OPTIONS = ["All Types", "Lead", "Inbound", "Outbound", "Missed"];
 
@@ -168,7 +170,9 @@ export default function DataHubPage() {
     try {
       await Promise.all([
         fetch(`${API_BASE}/api/sync/tradeindia`, { method: "POST" }),
-        fetch(`${API_BASE}/api/sync/apimis`,    { method: "POST" }),
+        fetch(`${API_BASE}/api/sync/apimis`,     { method: "POST" }),
+        fetch(`${API_BASE}/api/sync/indiamart`,  { method: "POST" }),
+        fetch(`${API_BASE}/api/sync/quicksell`,  { method: "POST" }),
       ]);
       setLoading(true);
       await loadData();
@@ -190,30 +194,44 @@ export default function DataHubPage() {
 
   const ti = syncStatus?.tradeindia;
   const ap = syncStatus?.apimis;
+  const im = syncStatus?.indiamart;
+  const qs = syncStatus?.quicksell;
 
   const sourceDisplay: Record<string, { status: ConnStatus; count: number; recordLabel: string; syncLabel: string; trend: string }> = {
     tradeindia: {
-      status:      ti?.lastSyncAt ? "Connected" : "Not Connected",
+      status:      (ti?.lastSyncAt || (ti?.enquiryCount ?? 0) > 0) ? "Connected" : "Not Connected",
       count:       ti?.enquiryCount ?? 0,
       recordLabel: "enquiries",
       syncLabel:   ti?.lastSyncAt ? `Synced ${formatSyncTime(ti.lastSyncAt)}` : "Never synced",
       trend:       ti?.enquiryCount ? `${ti.enquiryCount} total enquiries` : "No data yet",
     },
     apimis: {
-      status:      ap?.lastSyncAt ? "Connected" : "Not Connected",
+      status:      (ap?.lastSyncAt || (ap?.callCount ?? 0) > 0) ? "Connected" : "Not Connected",
       count:       ap?.callCount ?? 0,
-      recordLabel: "recordings",
-      syncLabel:   ap?.lastSyncAt ? `Synced ${formatSyncTime(ap.lastSyncAt)}` : "Never synced",
+      recordLabel: "calls",
+      syncLabel:   ap?.lastSyncAt ? `Synced ${formatSyncTime(ap.lastSyncAt)}` : "Calls in DB",
       trend:       ap?.callCount ? `${ap.callCount} total calls` : "No data yet",
     },
-    "busy-erp":  { status: "Coming Soon",   count: 0, recordLabel: "records",  syncLabel: "Coming Soon",   trend: "Integration planned" },
-    indiamart:   { status: "Coming Soon",   count: 0, recordLabel: "leads",    syncLabel: "Coming Soon",   trend: "Integration planned" },
-    whatsapp:    { status: "Coming Soon",   count: 0, recordLabel: "messages", syncLabel: "Coming Soon",   trend: "Integration planned" },
-    quicksell:   { status: "Not Connected", count: 0, recordLabel: "records",  syncLabel: "Not connected", trend: "Not connected" },
+    indiamart: {
+      status:      (im?.lastSyncAt || (im?.enquiryCount ?? 0) > 0) ? "Connected" : "Not Connected",
+      count:       im?.enquiryCount ?? 0,
+      recordLabel: "enquiries",
+      syncLabel:   im?.lastSyncAt ? `Synced ${formatSyncTime(im.lastSyncAt)}` : "Needs server deploy",
+      trend:       im?.enquiryCount ? `${im.enquiryCount} total enquiries` : "API key ready",
+    },
+    quicksell: {
+      status:      (qs?.lastSyncAt || (qs?.productCount ?? 0) > 0) ? "Connected" : "Not Connected",
+      count:       qs?.productCount ?? 0,
+      recordLabel: "products",
+      syncLabel:   qs?.lastSyncAt ? `Synced ${formatSyncTime(qs.lastSyncAt)}` : "API key ready",
+      trend:       qs?.productCount ? `${qs.productCount} products in catalog` : "Sync to import catalog",
+    },
+    "busy-erp": { status: "Coming Soon", count: 0, recordLabel: "records",  syncLabel: "Coming Soon", trend: "Integration planned" },
+    whatsapp:   { status: "Coming Soon", count: 0, recordLabel: "messages", syncLabel: "Coming Soon", trend: "Integration planned" },
   };
 
   const activeSources = SOURCE_DEFS.filter((s) => sourceDisplay[s.id].status === "Connected").length;
-  const totalRecords  = (ti?.enquiryCount ?? 0) + (ap?.callCount ?? 0);
+  const totalRecords  = (ti?.enquiryCount ?? 0) + (ap?.callCount ?? 0) + (im?.enquiryCount ?? 0) + (qs?.productCount ?? 0);
   const hasFilter     = activeSource !== "all" || typeFilter !== "All Types" || !!search;
 
   return (
